@@ -47,6 +47,19 @@ A modern, fully-featured micro-blogging application built with React. Create, re
 - Export bookmarked blogs as a list
 - Share bookmarks with other users via shareable links
 
+### Blog Comments & Discussions
+
+- Add comments to any blog post
+- View threaded comment discussions
+- Edit your own comments
+- Delete comments you've posted
+- Real-time comment count display on blog cards
+- Comment author information (username and timestamp)
+- Nested reply functionality for comment threads
+- Comment moderation (hide/report inappropriate comments)
+- Search within comments
+- Sort comments by newest, oldest, or most liked
+
 ### UI/UX
 
 - Responsive design (mobile, tablet, desktop)
@@ -391,11 +404,226 @@ localStorage.clear();
 - Responsive design
 - Accessibility considerations
 
+## Implementation Guide: Blog Comments & Discussions
+
+### Overview
+
+The Blog Comments & Discussions feature enables users to engage with blog posts through comments, creating a collaborative discussion platform. This section describes the implementation approach for this feature.
+
+### Data Structure
+
+**Comments Storage (localStorage)**
+
+```javascript
+// microblogs_comments: Array of comment objects
+{
+  id: "1733427500000",                    // Unique timestamp-based ID
+  blogId: "1733427400000",                // Reference to blog post
+  userId: "1",                            // Author's user ID
+  username: "john_doe",                   // Author's username
+  content: "Great article!",              // Comment text (max 500 chars)
+  createdAt: "2025-12-05T10:30:00Z",     // Creation timestamp
+  updatedAt: "2025-12-05T10:35:00Z",     // Last edit timestamp
+  likes: 3,                               // Like count
+  parentCommentId: null,                  // For nested replies (optional)
+  isModerated: false                      // Moderation flag
+}
+```
+
+### Component Architecture
+
+#### 1. **Comments Component** (`src/components/Comments.js`)
+
+**Purpose**: Main container for displaying and managing comments on a blog post
+
+**Features**:
+
+- Comment form with textarea and character counter (500 char limit)
+- Comments list with sorting options (newest, oldest, most liked)
+- Edit/delete buttons for own comments
+- Collapsible comment section with toggle button
+- Error handling and validation
+- Real-time comment count display
+
+**Props**:
+
+```javascript
+<Comments
+  blogId={string} // ID of the blog post
+  currentUserId={string} // ID of logged-in user
+/>
+```
+
+#### 2. **Custom Hook** (`src/hooks/useComments.js`)
+
+**Purpose**: Manages all comment-related state and operations
+
+**Methods**:
+
+- `fetchCommentsByBlogId(blogId)` - Fetch comments for a specific blog
+- `addComment(blogId, comment)` - Create new comment
+- `updateComment(commentId, updatedComment)` - Edit existing comment
+- `deleteComment(commentId)` - Remove comment
+- `getCommentCount(blogId)` - Get comment count for blog card display
+
+**State**:
+
+- `comments` - Array of comments
+- `loading` - Loading state for async operations
+
+#### 3. **Storage Service Extension** (`src/utils/storageService.js`)
+
+**New Methods**:
+
+- `getCommentsByBlogId(blogId)` - Retrieve all comments for a blog
+- `addComment(blogId, comment)` - Store new comment
+- `updateComment(commentId, updatedComment)` - Persist comment edits
+- `deleteComment(commentId)` - Remove comment from storage
+
+### Styling
+
+**CSS File**: `src/styles/Comments.css`
+
+**Key Styles**:
+
+- `.comments-section` - Main container
+- `.comments-toggle` - Collapsible button with icon
+- `.comment-form` - Form for adding comments
+- `.comment-textarea` - Text input area
+- `.comments-list` - Container for displaying comments
+- `.comment-item` - Individual comment card
+- `.comment-header` - Author name and timestamp
+- `.comment-content` - Comment text
+- `.comment-actions` - Edit/delete buttons
+- `.comments-sort` - Sort dropdown
+- `.edit-textarea` - Inline edit form
+
+**Design Considerations**:
+
+- Use same color scheme as blog cards
+- Nested indentation for reply threads (future)
+- Hover effects on action buttons
+- Responsive layout for mobile devices
+- Clear visual separation between comments
+
+### Integration Points
+
+#### 1. **BlogCard Component Integration**
+
+Add comment count badge to blog cards:
+
+```javascript
+<span className="comment-badge">{commentCount} Comments</span>
+```
+
+#### 2. **Blog Detail/Modal Integration**
+
+Render Comments component below blog content:
+
+```javascript
+<BlogModal>
+  {/* Existing blog content */}
+  <Comments blogId={blog.id} currentUserId={currentUser.id} />
+</BlogModal>
+```
+
+#### 3. **Navbar Updates**
+
+Add notification badge for new comments on user's blogs:
+
+```javascript
+<span className="notification-badge">{newCommentsCount}</span>
+```
+
+### User Interactions
+
+**Adding a Comment**:
+
+1. User clicks "Comments" button to expand section
+2. User types comment in textarea (max 500 characters)
+3. User clicks "Post Comment" button
+4. Comment is saved to localStorage
+5. Component re-renders to show new comment
+6. Comment form clears for next input
+
+**Editing a Comment**:
+
+1. User clicks "Edit" button on their own comment
+2. Textarea appears with current comment text
+3. User modifies the text
+4. User clicks "Save" to persist changes
+5. Or clicks "Cancel" to discard changes
+
+**Deleting a Comment**:
+
+1. User clicks "Delete" button on their own comment
+2. Confirmation dialog appears
+3. Upon confirmation, comment is removed from storage
+4. Comment is removed from display immediately
+
+**Sorting Comments**:
+
+1. User selects sort option from dropdown:
+   - Newest First (default): Sort by `createdAt` descending
+   - Oldest First: Sort by `createdAt` ascending
+   - Most Liked: Sort by `likes` count descending
+
+### Error Handling
+
+**Validation Rules**:
+
+- Comment text cannot be empty
+- Comment text limited to 500 characters
+- User must be logged in to comment
+
+**Error Messages**:
+
+- "Comment cannot be empty"
+- "You must be logged in to comment"
+- "Failed to post comment - please try again"
+- "Failed to update comment"
+- "Failed to delete comment"
+
+**Error Display**:
+
+- Error banner at top of comments section
+- Console logging for debugging
+- Auto-clear errors after successful operation
+
+### Performance Considerations
+
+**Optimization**:
+
+- Only fetch comments when user expands section (lazy loading)
+- Sort comments in-memory (no additional storage calls)
+- Use React keys (comment.id) for efficient list rendering
+- Debounce comment additions to prevent duplicate submissions
+
+### Future Enhancements
+
+**Phase 2 Features**:
+
+- Nested/threaded replies to comments
+- Like/upvote comments
+- Comment moderation tools
+- Report inappropriate comments
+- Search within comments
+- Mention notifications (@username)
+- Rich text formatting (bold, italic, links)
+- Comment reactions (emojis)
+
+**Phase 3 Features**:
+
+- Comment history/audit trail
+- Spam detection
+- Comment filtering by user
+- Automatic comment hiding/showing based on quality score
+- Admin comment management dashboard
+
 ## Future Enhancements
 
 - Backend API integration
 - User profiles with avatars
-- Comments and replies
 - Like/favorite functionality
 - Blog categories and tags
 - Dark mode toggle
